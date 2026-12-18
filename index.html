@@ -3,8 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PDF Reader - Thư viện tài liệu</title>
-    <!-- Thư viện PDF.js từ CDN -->
+    <title>PDF Reader - Tự động đọc thư mục pdfs/</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <style>
         :root {
@@ -19,14 +18,10 @@
             --item-hover: #37373d;
         }
 
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
 
         body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
             background-color: var(--bg-color);
             color: var(--text-color);
             display: flex;
@@ -35,7 +30,6 @@
             overflow: hidden;
         }
 
-        /* Thanh công cụ trên cùng */
         header {
             background-color: var(--toolbar-bg);
             border-bottom: 1px solid var(--border-color);
@@ -48,11 +42,7 @@
             z-index: 20;
         }
 
-        .toolbar-group {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
+        .toolbar-group { display: flex; align-items: center; gap: 8px; }
 
         button, .file-label {
             background-color: #3c3c3c;
@@ -62,34 +52,17 @@
             border-radius: 6px;
             font-size: 14px;
             cursor: pointer;
-            transition: background-color 0.2s;
             display: inline-flex;
             align-items: center;
             gap: 6px;
         }
 
-        button:hover:not(:disabled), .file-label:hover {
-            background-color: #4a4a4a;
-        }
+        button:hover:not(:disabled), .file-label:hover { background-color: #4a4a4a; }
+        button:disabled { opacity: 0.4; cursor: not-allowed; }
+        .btn-primary { background-color: var(--accent-color); border-color: var(--accent-color); }
+        .btn-primary:hover:not(:disabled) { background-color: var(--accent-hover); }
 
-        button:disabled {
-            opacity: 0.4;
-            cursor: not-allowed;
-        }
-
-        .btn-primary {
-            background-color: var(--accent-color);
-            border-color: var(--accent-color);
-        }
-
-        .btn-primary:hover:not(:disabled) {
-            background-color: var(--accent-hover);
-        }
-
-        input[type="file"] {
-            display: none;
-        }
-
+        input[type="file"] { display: none; }
         input[type="number"] {
             background-color: #1e1e1e;
             color: var(--text-color);
@@ -101,33 +74,13 @@
             font-size: 14px;
         }
 
-        .page-info, .zoom-info {
-            font-size: 14px;
-            color: #ccc;
-            min-width: 46px;
-            text-align: center;
-        }
+        .page-info, .zoom-info { font-size: 14px; color: #ccc; min-width: 46px; text-align: center; }
+        .file-name { font-size: 13px; color: var(--muted-text); max-width: 180px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-        .file-name {
-            font-size: 13px;
-            color: var(--muted-text);
-            max-width: 180px;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
+        .app-body { flex: 1; display: flex; overflow: hidden; position: relative; }
 
-        /* Bố cục chính gồm Sidebar + Khu vực đọc */
-        .app-body {
-            flex: 1;
-            display: flex;
-            overflow: hidden;
-            position: relative;
-        }
-
-        /* Menu danh sách file bên trái */
         aside#sidebar {
-            width: 260px;
+            width: 280px;
             background-color: var(--sidebar-bg);
             border-right: 1px solid var(--border-color);
             display: flex;
@@ -137,51 +90,41 @@
             z-index: 15;
         }
 
-        aside#sidebar.collapsed {
-            margin-left: -260px;
-        }
+        aside#sidebar.collapsed { margin-left: -280px; }
 
         .sidebar-header {
-            padding: 12px 16px;
+            padding: 12px 14px;
             font-size: 13px;
             font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
             color: var(--muted-text);
             border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
         }
 
-        #file-list {
-            list-style: none;
-            overflow-y: auto;
-            flex: 1;
-            padding: 8px;
+        .btn-refresh {
+            padding: 3px 8px;
+            font-size: 12px;
         }
 
+        #file-list { list-style: none; overflow-y: auto; flex: 1; padding: 8px; }
         #file-list li {
             padding: 10px 12px;
             border-radius: 6px;
-            font-size: 14px;
+            font-size: 13px;
             cursor: pointer;
             margin-bottom: 4px;
             display: flex;
-            align-items: center;
+            align-items: flex-start;
             gap: 8px;
-            transition: background-color 0.15s;
             word-break: break-word;
+            line-height: 1.4;
         }
+        #file-list li:hover { background-color: var(--item-hover); }
+        #file-list li.active { background-color: var(--accent-color); color: #fff; font-weight: 500; }
+        .status-msg { padding: 14px; font-size: 13px; color: var(--muted-text); line-height: 1.5; }
 
-        #file-list li:hover {
-            background-color: var(--item-hover);
-        }
-
-        #file-list li.active {
-            background-color: var(--accent-color);
-            color: #fff;
-            font-weight: 500;
-        }
-
-        /* Khu vực hiển thị PDF */
         main#viewer-area {
             flex: 1;
             overflow: auto;
@@ -189,7 +132,6 @@
             justify-content: center;
             align-items: flex-start;
             padding: 20px;
-            position: relative;
         }
 
         #canvas-container {
@@ -198,13 +140,8 @@
             background-color: white;
             margin-bottom: 20px;
         }
+        canvas { display: block; max-width: none; }
 
-        canvas {
-            display: block;
-            max-width: none;
-        }
-
-        /* Màn hình chờ / Kéo thả */
         #drop-zone {
             border: 2px dashed #555;
             border-radius: 12px;
@@ -212,38 +149,14 @@
             text-align: center;
             max-width: 480px;
             margin: auto;
-            transition: border-color 0.2s, background-color 0.2s;
         }
+        #drop-zone.dragover { border-color: var(--accent-color); background-color: rgba(0, 120, 212, 0.1); }
+        #drop-zone h2 { font-size: 20px; margin-bottom: 10px; font-weight: 500; }
+        #drop-zone p { color: var(--muted-text); font-size: 14px; margin-bottom: 20px; }
 
-        #drop-zone.dragover {
-            border-color: var(--accent-color);
-            background-color: rgba(0, 120, 212, 0.1);
-        }
-
-        #drop-zone h2 {
-            font-size: 20px;
-            margin-bottom: 10px;
-            font-weight: 500;
-        }
-
-        #drop-zone p {
-            color: var(--muted-text);
-            font-size: 14px;
-            margin-bottom: 20px;
-        }
-
-        /* Responsive cho điện thoại */
         @media (max-width: 768px) {
-            aside#sidebar {
-                position: absolute;
-                top: 0;
-                bottom: 0;
-                left: 0;
-                box-shadow: 4px 0 12px rgba(0,0,0,0.4);
-            }
-            .file-name {
-                display: none;
-            }
+            aside#sidebar { position: absolute; top: 0; bottom: 0; left: 0; box-shadow: 4px 0 12px rgba(0,0,0,0.4); }
+            .file-name { display: none; }
         }
     </style>
 </head>
@@ -251,7 +164,7 @@
 
     <header>
         <div class="toolbar-group">
-            <button id="toggle-sidebar" title="Ẩn/hiện danh sách file">☰ Danh sách</button>
+            <button id="toggle-sidebar">☰ Danh sách</button>
             <label for="file-input" class="file-label btn-primary">📂 Mở từ máy</label>
             <input type="file" id="file-input" accept="application/pdf">
             <span id="file-name" class="file-name"></span>
@@ -273,17 +186,21 @@
     </header>
 
     <div class="app-body">
-        <!-- Menu bên trái chứa danh sách file trong thư mục pdfs/ -->
         <aside id="sidebar">
-            <div class="sidebar-header">Thư mục pdfs/</div>
-            <ul id="file-list"></ul>
+            <div class="sidebar-header">
+                <span>THƯ MỤC pdfs/</span>
+                <button id="refresh-btn" class="btn-refresh" title="Quét lại file mới">↻ Quét lại</button>
+            </div>
+            <ul id="file-list">
+                <li class="status-msg">Đang quét thư mục...</li>
+            </ul>
         </aside>
 
         <main id="viewer-area">
             <div id="drop-zone">
-                <h2>Trình đọc PDF trên GitHub</h2>
-                <p>Chọn một file từ danh sách bên trái, kéo thả file PDF vào đây, hoặc nhấn nút bên dưới.</p>
-                <label for="file-input" class="file-label btn-primary">Chọn file PDF từ máy</label>
+                <h2>Trình đọc PDF tự động</h2>
+                <p>Mọi file PDF bạn upload vào thư mục <b>pdfs/</b> trên GitHub sẽ tự động hiện ở danh sách bên trái.</p>
+                <label for="file-input" class="file-label btn-primary">Hoặc chọn file PDF từ máy</label>
             </div>
 
             <div id="canvas-container">
@@ -294,13 +211,12 @@
 
     <script>
         // ============================================================
-        // CẤU HÌNH: KHAI BÁO CÁC FILE PDF CÓ TRONG THƯ MỤC pdfs/
+        // CẤU HÌNH: THAY BẰNG TÊN GITHUB & TÊN REPOSITORY CỦA BẠN
+        // (Nếu để trống, web sẽ tự đoán từ URL GitHub Pages của bạn)
         // ============================================================
-        const pdfFiles = [
-            { name: "Tài liệu 1", path: "pdfs/tai-lieu-1.pdf" },
-            { name: "Tài liệu 2", path: "pdfs/tai-lieu-2.pdf" },
-            { name: "Báo cáo mẫu", path: "pdfs/bao-cao.pdf" }
-        ];
+        const GITHUB_USER = "";   // Ví dụ: "nguyenvana"
+        const GITHUB_REPO = "";   // Ví dụ: "pdf-reader"
+        const PDF_FOLDER  = "pdfs";
         // ============================================================
 
         pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
@@ -310,7 +226,8 @@
             pageRendering = false,
             pageNumPending = null,
             scale = 1.25,
-            rotation = 0;
+            rotation = 0,
+            currentActiveUrl = null;
 
         const canvas = document.getElementById('pdf-render'),
               ctx = canvas.getContext('2d'),
@@ -328,31 +245,89 @@
               rotateBtn = document.getElementById('rotate-btn'),
               sidebar = document.getElementById('sidebar'),
               toggleSidebarBtn = document.getElementById('toggle-sidebar'),
+              refreshBtn = document.getElementById('refresh-btn'),
               fileListEl = document.getElementById('file-list');
 
-        // Ẩn/hiện sidebar
-        toggleSidebarBtn.addEventListener('click', () => {
-            sidebar.classList.toggle('collapsed');
-        });
-
-        // Tạo danh sách file bên trái
-        function renderFileList(activePath = null) {
-            fileListEl.innerHTML = '';
-            pdfFiles.forEach(item => {
-                const li = document.createElement('li');
-                li.innerHTML = `<span>📄</span><span>${item.name}</span>`;
-                if (item.path === activePath) {
-                    li.classList.add('active');
+        // Tự động nhận diện user/repo nếu chạy trên username.github.io/repo/
+        function detectRepoInfo() {
+            let user = GITHUB_USER.trim();
+            let repo = GITHUB_REPO.trim();
+            if (!user || !repo) {
+                const host = window.location.hostname; // vd: username.github.io
+                const parts = window.location.pathname.split('/').filter(Boolean);
+                if (host.endsWith('.github.io')) {
+                    user = user || host.replace('.github.io', '');
+                    repo = repo || (parts[0] || '');
                 }
-                li.addEventListener('click', () => {
-                    loadPDFByUrl(item.path, item.name);
-                    if (window.innerWidth <= 768) {
-                        sidebar.classList.add('collapsed');
+            }
+            return { user, repo };
+        }
+
+        // Gọi GitHub API để lấy tất cả file .pdf trong thư mục pdfs/
+        async function fetchPdfList() {
+            const { user, repo } = detectRepoInfo();
+            if (!user || !repo) {
+                fileListEl.innerHTML = `<div class="status-msg">⚠️ Chưa nhận diện được repo GitHub. Vui lòng điền <b>GITHUB_USER</b> và <b>GITHUB_REPO</b> trong code (hoặc mở trực tiếp trên link GitHub Pages).</div>`;
+                return;
+            }
+
+            fileListEl.innerHTML = `<div class="status-msg">⏳ Đang tải danh sách file từ <b>${PDF_FOLDER}/</b>...</div>`;
+            const apiUrl = `https://api.github.com/repos/${user}/${repo}/contents/${PDF_FOLDER}`;
+
+            try {
+                const res = await fetch(apiUrl);
+                if (!res.ok) {
+                    if (res.status === 404) {
+                        fileListEl.innerHTML = `<div class="status-msg">Chưa tìm thấy thư mục <b>${PDF_FOLDER}/</b> trong repo <b>${user}/${repo}</b>.<br>Hãy tạo thư mục <b>${PDF_FOLDER}</b> và upload file PDF vào.</div>`;
+                    } else {
+                        throw new Error(`HTTP ${res.status}`);
                     }
+                    return;
+                }
+
+                const items = await res.json();
+                const pdfItems = items.filter(item =>
+                    item.type === 'file' && item.name.toLowerCase().endsWith('.pdf')
+                );
+
+                if (pdfItems.length === 0) {
+                    fileListEl.innerHTML = `<div class="status-msg">Thư mục <b>${PDF_FOLDER}/</b> đang trống. Hãy upload file PDF vào nhé!</div>`;
+                    return;
+                }
+
+                renderFileList(pdfItems);
+            } catch (err) {
+                fileListEl.innerHTML = `<div class="status-msg">❌ Không quét được thư mục (${err.message}). Đảm bảo repo đang để chế độ <b>Public</b>.</div>`;
+            }
+        }
+
+        function renderFileList(pdfItems) {
+            fileListEl.innerHTML = '';
+            pdfItems.forEach(item => {
+                const li = document.createElement('li');
+                // Dùng đường dẫn tương đối trên GitHub Pages để tải nhanh nhất
+                const fileUrl = `${PDF_FOLDER}/${encodeURIComponent(item.name)}`;
+                li.dataset.url = fileUrl;
+                li.innerHTML = `<span>📄</span><span>${item.name}</span>`;
+                if (fileUrl === currentActiveUrl) li.classList.add('active');
+
+                li.addEventListener('click', () => {
+                    loadPDFByUrl(fileUrl, item.name);
+                    if (window.innerWidth <= 768) sidebar.classList.add('collapsed');
                 });
                 fileListEl.appendChild(li);
             });
         }
+
+        function highlightActive(url) {
+            currentActiveUrl = url;
+            document.querySelectorAll('#file-list li').forEach(li => {
+                li.classList.toggle('active', li.dataset.url === url);
+            });
+        }
+
+        toggleSidebarBtn.addEventListener('click', () => sidebar.classList.toggle('collapsed'));
+        refreshBtn.addEventListener('click', fetchPdfList);
 
         function setControlsEnabled(enabled) {
             pageNumInput.disabled = !enabled;
@@ -363,11 +338,7 @@
         }
 
         function updateNavButtons() {
-            if (!pdfDoc) {
-                prevBtn.disabled = true;
-                nextBtn.disabled = true;
-                return;
-            }
+            if (!pdfDoc) { prevBtn.disabled = true; nextBtn.disabled = true; return; }
             prevBtn.disabled = pageNum <= 1;
             nextBtn.disabled = pageNum >= pdfDoc.numPages;
         }
@@ -376,24 +347,15 @@
             pageRendering = true;
             pdfDoc.getPage(num).then(page => {
                 const outputScale = window.devicePixelRatio || 1;
-                const viewport = page.getViewport({ scale: scale, rotation: rotation });
+                const viewport = page.getViewport({ scale, rotation });
 
                 canvas.width = Math.floor(viewport.width * outputScale);
                 canvas.height = Math.floor(viewport.height * outputScale);
                 canvas.style.width = Math.floor(viewport.width) + "px";
                 canvas.style.height = Math.floor(viewport.height) + "px";
 
-                const transform = outputScale !== 1
-                    ? [outputScale, 0, 0, outputScale, 0, 0]
-                    : null;
-
-                const renderTask = page.render({
-                    canvasContext: ctx,
-                    transform: transform,
-                    viewport: viewport
-                });
-
-                renderTask.promise.then(() => {
+                const transform = outputScale !== 1 ? [outputScale, 0, 0, outputScale, 0, 0] : null;
+                page.render({ canvasContext: ctx, transform, viewport }).promise.then(() => {
                     pageRendering = false;
                     if (pageNumPending !== null) {
                         renderPage(pageNumPending);
@@ -401,21 +363,17 @@
                     }
                 });
             });
-
             pageNumInput.value = num;
             zoomLevelEl.textContent = Math.round(scale * 100) + '%';
             updateNavButtons();
         }
 
         function queueRenderPage(num) {
-            if (pageRendering) {
-                pageNumPending = num;
-            } else {
-                renderPage(num);
-            }
+            if (pageRendering) pageNumPending = num;
+            else renderPage(num);
         }
 
-        function onPdfLoaded(pdfDoc_, name, activePath = null) {
+        function onPdfLoaded(pdfDoc_, name, activeUrl = null) {
             pdfDoc = pdfDoc_;
             pageCountEl.textContent = pdfDoc.numPages;
             pageNumInput.max = pdfDoc.numPages;
@@ -424,29 +382,25 @@
 
             dropZone.style.display = 'none';
             canvasContainer.style.display = 'block';
-            fileNameEl.textContent = name || 'document.pdf';
+            fileNameEl.textContent = name;
             setControlsEnabled(true);
-            renderFileList(activePath);
+            highlightActive(activeUrl);
             renderPage(pageNum);
         }
 
-        // Tải PDF từ đường dẫn URL trong thư mục pdfs/
         function loadPDFByUrl(url, name) {
-            pdfjsLib.getDocument(url).promise.then(pdfDoc_ => {
-                onPdfLoaded(pdfDoc_, name, url);
-            }).catch(err => {
-                alert('Không tìm thấy hoặc không thể mở file: ' + url);
-            });
+            pdfjsLib.getDocument(url).promise
+                .then(pdfDoc_ => onPdfLoaded(pdfDoc_, name, url))
+                .catch(err => alert('Không thể mở file: ' + name + '\n' + err.message));
         }
 
-        // Tải PDF từ máy tính (ArrayBuffer)
         function handleFile(file) {
             if (!file || file.type !== 'application/pdf') {
                 alert('Vui lòng chọn đúng định dạng file PDF.');
                 return;
             }
             const reader = new FileReader();
-            reader.onload = function(e) {
+            reader.onload = e => {
                 pdfjsLib.getDocument({ data: new Uint8Array(e.target.result) }).promise
                     .then(pdfDoc_ => onPdfLoaded(pdfDoc_, file.name, null))
                     .catch(err => alert('Lỗi đọc file PDF: ' + err.message));
@@ -458,13 +412,9 @@
             if (e.target.files.length > 0) handleFile(e.target.files[0]);
         });
 
-        // Kéo và thả file
         const viewerArea = document.getElementById('viewer-area');
-        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
-            viewerArea.addEventListener(eventName, e => {
-                e.preventDefault();
-                e.stopPropagation();
-            }, false);
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(ev => {
+            viewerArea.addEventListener(ev, e => { e.preventDefault(); e.stopPropagation(); }, false);
         });
         viewerArea.addEventListener('dragover', () => dropZone.classList.add('dragover'));
         viewerArea.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
@@ -473,66 +423,32 @@
             if (e.dataTransfer.files.length > 0) handleFile(e.dataTransfer.files[0]);
         });
 
-        // Điều khiển trang & Zoom
-        prevBtn.addEventListener('click', () => {
-            if (pageNum <= 1) return;
-            pageNum--;
-            queueRenderPage(pageNum);
-        });
-        nextBtn.addEventListener('click', () => {
-            if (!pdfDoc || pageNum >= pdfDoc.numPages) return;
-            pageNum++;
-            queueRenderPage(pageNum);
-        });
+        prevBtn.addEventListener('click', () => { if (pageNum > 1) { pageNum--; queueRenderPage(pageNum); } });
+        nextBtn.addEventListener('click', () => { if (pdfDoc && pageNum < pdfDoc.numPages) { pageNum++; queueRenderPage(pageNum); } });
         pageNumInput.addEventListener('change', () => {
             if (!pdfDoc) return;
-            let desiredPage = parseInt(pageNumInput.value);
-            if (desiredPage >= 1 && desiredPage <= pdfDoc.numPages) {
-                pageNum = desiredPage;
-                queueRenderPage(pageNum);
-            } else {
-                pageNumInput.value = pageNum;
-            }
+            const p = parseInt(pageNumInput.value);
+            if (p >= 1 && p <= pdfDoc.numPages) { pageNum = p; queueRenderPage(pageNum); }
+            else pageNumInput.value = pageNum;
         });
-        zoomInBtn.addEventListener('click', () => {
-            if (!pdfDoc || scale >= 4.0) return;
-            scale += 0.25;
-            queueRenderPage(pageNum);
-        });
-        zoomOutBtn.addEventListener('click', () => {
-            if (!pdfDoc || scale <= 0.5) return;
-            scale -= 0.25;
-            queueRenderPage(pageNum);
-        });
-        rotateBtn.addEventListener('click', () => {
-            if (!pdfDoc) return;
-            rotation = (rotation + 90) % 360;
-            queueRenderPage(pageNum);
-        });
+        zoomInBtn.addEventListener('click', () => { if (pdfDoc && scale < 4.0) { scale += 0.25; queueRenderPage(pageNum); } });
+        zoomOutBtn.addEventListener('click', () => { if (pdfDoc && scale > 0.5) { scale -= 0.25; queueRenderPage(pageNum); } });
+        rotateBtn.addEventListener('click', () => { if (pdfDoc) { rotation = (rotation + 90) % 360; queueRenderPage(pageNum); } });
 
         document.addEventListener('keydown', e => {
             if (!pdfDoc || document.activeElement === pageNumInput) return;
-            if (e.key === 'ArrowLeft' && pageNum > 1) {
-                pageNum--;
-                queueRenderPage(pageNum);
-            } else if (e.key === 'ArrowRight' && pageNum < pdfDoc.numPages) {
-                pageNum++;
-                queueRenderPage(pageNum);
-            }
+            if (e.key === 'ArrowLeft' && pageNum > 1) { pageNum--; queueRenderPage(pageNum); }
+            else if (e.key === 'ArrowRight' && pageNum < pdfDoc.numPages) { pageNum++; queueRenderPage(pageNum); }
         });
 
-        // Khởi chạy ban đầu
         window.addEventListener('DOMContentLoaded', () => {
-            renderFileList();
-            if (window.innerWidth <= 768) {
-                sidebar.classList.add('collapsed');
-            }
+            if (window.innerWidth <= 768) sidebar.classList.add('collapsed');
+            fetchPdfList();
 
-            // Kiểm tra tham số ?file= trên URL để mở thẳng file
             const params = new URLSearchParams(window.location.search);
             const fileFromUrl = params.get('file');
             if (fileFromUrl) {
-                loadPDFByUrl('pdfs/' + fileFromUrl, fileFromUrl);
+                loadPDFByUrl(`${PDF_FOLDER}/${encodeURIComponent(fileFromUrl)}`, fileFromUrl);
             }
         });
     </script>
