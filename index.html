@@ -3,17 +3,20 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PDF Reader - Web App</title>
+    <title>PDF Reader - Thư viện tài liệu</title>
     <!-- Thư viện PDF.js từ CDN -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <style>
         :root {
             --bg-color: #1e1e1e;
             --toolbar-bg: #2d2d2d;
+            --sidebar-bg: #252526;
             --text-color: #f0f0f0;
+            --muted-text: #aaa;
             --accent-color: #0078d4;
             --accent-hover: #106ebe;
             --border-color: #404040;
+            --item-hover: #37373d;
         }
 
         * {
@@ -32,7 +35,7 @@
             overflow: hidden;
         }
 
-        /* Thanh công cụ */
+        /* Thanh công cụ trên cùng */
         header {
             background-color: var(--toolbar-bg);
             border-bottom: 1px solid var(--border-color);
@@ -41,8 +44,8 @@
             flex-wrap: wrap;
             align-items: center;
             justify-content: space-between;
-            gap: 12px;
-            z-index: 10;
+            gap: 10px;
+            z-index: 20;
         }
 
         .toolbar-group {
@@ -59,7 +62,7 @@
             border-radius: 6px;
             font-size: 14px;
             cursor: pointer;
-            transition: background-color 0.2s, border-color 0.2s;
+            transition: background-color 0.2s;
             display: inline-flex;
             align-items: center;
             gap: 6px;
@@ -93,7 +96,7 @@
             border: 1px solid var(--border-color);
             border-radius: 4px;
             padding: 5px 8px;
-            width: 60px;
+            width: 56px;
             text-align: center;
             font-size: 14px;
         }
@@ -101,12 +104,85 @@
         .page-info, .zoom-info {
             font-size: 14px;
             color: #ccc;
-            min-width: 50px;
+            min-width: 46px;
             text-align: center;
         }
 
+        .file-name {
+            font-size: 13px;
+            color: var(--muted-text);
+            max-width: 180px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* Bố cục chính gồm Sidebar + Khu vực đọc */
+        .app-body {
+            flex: 1;
+            display: flex;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Menu danh sách file bên trái */
+        aside#sidebar {
+            width: 260px;
+            background-color: var(--sidebar-bg);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            transition: margin-left 0.25s ease;
+            flex-shrink: 0;
+            z-index: 15;
+        }
+
+        aside#sidebar.collapsed {
+            margin-left: -260px;
+        }
+
+        .sidebar-header {
+            padding: 12px 16px;
+            font-size: 13px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--muted-text);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        #file-list {
+            list-style: none;
+            overflow-y: auto;
+            flex: 1;
+            padding: 8px;
+        }
+
+        #file-list li {
+            padding: 10px 12px;
+            border-radius: 6px;
+            font-size: 14px;
+            cursor: pointer;
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: background-color 0.15s;
+            word-break: break-word;
+        }
+
+        #file-list li:hover {
+            background-color: var(--item-hover);
+        }
+
+        #file-list li.active {
+            background-color: var(--accent-color);
+            color: #fff;
+            font-weight: 500;
+        }
+
         /* Khu vực hiển thị PDF */
-        main {
+        main#viewer-area {
             flex: 1;
             overflow: auto;
             display: flex;
@@ -132,9 +208,9 @@
         #drop-zone {
             border: 2px dashed #555;
             border-radius: 12px;
-            padding: 60px 40px;
+            padding: 50px 30px;
             text-align: center;
-            max-width: 500px;
+            max-width: 480px;
             margin: auto;
             transition: border-color 0.2s, background-color 0.2s;
         }
@@ -151,15 +227,19 @@
         }
 
         #drop-zone p {
-            color: #aaa;
+            color: var(--muted-text);
             font-size: 14px;
             margin-bottom: 20px;
         }
 
-        /* Responsive cho di động */
-        @media (max-width: 640px) {
-            header {
-                justify-content: center;
+        /* Responsive cho điện thoại */
+        @media (max-width: 768px) {
+            aside#sidebar {
+                position: absolute;
+                top: 0;
+                bottom: 0;
+                left: 0;
+                box-shadow: 4px 0 12px rgba(0,0,0,0.4);
             }
             .file-name {
                 display: none;
@@ -171,11 +251,10 @@
 
     <header>
         <div class="toolbar-group">
-            <label for="file-input" class="file-label btn-primary">
-                📂 Mở PDF
-            </label>
+            <button id="toggle-sidebar" title="Ẩn/hiện danh sách file">☰ Danh sách</button>
+            <label for="file-input" class="file-label btn-primary">📂 Mở từ máy</label>
             <input type="file" id="file-input" accept="application/pdf">
-            <span id="file-name" class="file-name" style="font-size: 13px; color: #aaa; max-width: 180px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"></span>
+            <span id="file-name" class="file-name"></span>
         </div>
 
         <div class="toolbar-group">
@@ -193,20 +272,37 @@
         </div>
     </header>
 
-    <main id="viewer-area">
-        <div id="drop-zone">
-            <h2>Trình đọc PDF trên Web</h2>
-            <p>Kéo và thả file PDF vào đây hoặc nhấn nút bên dưới để chọn file từ thiết bị.</p>
-            <label for="file-input" class="file-label btn-primary">Chọn file PDF</label>
-        </div>
+    <div class="app-body">
+        <!-- Menu bên trái chứa danh sách file trong thư mục pdfs/ -->
+        <aside id="sidebar">
+            <div class="sidebar-header">Thư mục pdfs/</div>
+            <ul id="file-list"></ul>
+        </aside>
 
-        <div id="canvas-container">
-            <canvas id="pdf-render"></canvas>
-        </div>
-    </main>
+        <main id="viewer-area">
+            <div id="drop-zone">
+                <h2>Trình đọc PDF trên GitHub</h2>
+                <p>Chọn một file từ danh sách bên trái, kéo thả file PDF vào đây, hoặc nhấn nút bên dưới.</p>
+                <label for="file-input" class="file-label btn-primary">Chọn file PDF từ máy</label>
+            </div>
+
+            <div id="canvas-container">
+                <canvas id="pdf-render"></canvas>
+            </div>
+        </main>
+    </div>
 
     <script>
-        // Khai báo worker cho PDF.js
+        // ============================================================
+        // CẤU HÌNH: KHAI BÁO CÁC FILE PDF CÓ TRONG THƯ MỤC pdfs/
+        // ============================================================
+        const pdfFiles = [
+            { name: "Tài liệu 1", path: "pdfs/tai-lieu-1.pdf" },
+            { name: "Tài liệu 2", path: "pdfs/tai-lieu-2.pdf" },
+            { name: "Báo cáo mẫu", path: "pdfs/bao-cao.pdf" }
+        ];
+        // ============================================================
+
         pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
         let pdfDoc = null,
@@ -229,9 +325,35 @@
               zoomInBtn = document.getElementById('zoom-in'),
               zoomOutBtn = document.getElementById('zoom-out'),
               zoomLevelEl = document.getElementById('zoom-level'),
-              rotateBtn = document.getElementById('rotate-btn');
+              rotateBtn = document.getElementById('rotate-btn'),
+              sidebar = document.getElementById('sidebar'),
+              toggleSidebarBtn = document.getElementById('toggle-sidebar'),
+              fileListEl = document.getElementById('file-list');
 
-        // Bật/tắt các nút điều khiển
+        // Ẩn/hiện sidebar
+        toggleSidebarBtn.addEventListener('click', () => {
+            sidebar.classList.toggle('collapsed');
+        });
+
+        // Tạo danh sách file bên trái
+        function renderFileList(activePath = null) {
+            fileListEl.innerHTML = '';
+            pdfFiles.forEach(item => {
+                const li = document.createElement('li');
+                li.innerHTML = `<span>📄</span><span>${item.name}</span>`;
+                if (item.path === activePath) {
+                    li.classList.add('active');
+                }
+                li.addEventListener('click', () => {
+                    loadPDFByUrl(item.path, item.name);
+                    if (window.innerWidth <= 768) {
+                        sidebar.classList.add('collapsed');
+                    }
+                });
+                fileListEl.appendChild(li);
+            });
+        }
+
         function setControlsEnabled(enabled) {
             pageNumInput.disabled = !enabled;
             zoomInBtn.disabled = !enabled;
@@ -250,11 +372,9 @@
             nextBtn.disabled = pageNum >= pdfDoc.numPages;
         }
 
-        // Render trang PDF
         function renderPage(num) {
             pageRendering = true;
             pdfDoc.getPage(num).then(page => {
-                // Hỗ trợ màn hình Retina / 4K sắc nét
                 const outputScale = window.devicePixelRatio || 1;
                 const viewport = page.getViewport({ scale: scale, rotation: rotation });
 
@@ -267,13 +387,11 @@
                     ? [outputScale, 0, 0, outputScale, 0, 0]
                     : null;
 
-                const renderContext = {
+                const renderTask = page.render({
                     canvasContext: ctx,
                     transform: transform,
                     viewport: viewport
-                };
-
-                const renderTask = page.render(renderContext);
+                });
 
                 renderTask.promise.then(() => {
                     pageRendering = false;
@@ -297,28 +415,31 @@
             }
         }
 
-        // Đọc file PDF từ ArrayBuffer
-        function loadPDF(data, name) {
-            const loadingTask = pdfjsLib.getDocument({ data: data });
-            loadingTask.promise.then(pdfDoc_ => {
-                pdfDoc = pdfDoc_;
-                pageCountEl.textContent = pdfDoc.numPages;
-                pageNumInput.max = pdfDoc.numPages;
-                pageNum = 1;
-                rotation = 0;
+        function onPdfLoaded(pdfDoc_, name, activePath = null) {
+            pdfDoc = pdfDoc_;
+            pageCountEl.textContent = pdfDoc.numPages;
+            pageNumInput.max = pdfDoc.numPages;
+            pageNum = 1;
+            rotation = 0;
 
-                dropZone.style.display = 'none';
-                canvasContainer.style.display = 'block';
-                fileNameEl.textContent = name || 'document.pdf';
-                setControlsEnabled(true);
+            dropZone.style.display = 'none';
+            canvasContainer.style.display = 'block';
+            fileNameEl.textContent = name || 'document.pdf';
+            setControlsEnabled(true);
+            renderFileList(activePath);
+            renderPage(pageNum);
+        }
 
-                renderPage(pageNum);
+        // Tải PDF từ đường dẫn URL trong thư mục pdfs/
+        function loadPDFByUrl(url, name) {
+            pdfjsLib.getDocument(url).promise.then(pdfDoc_ => {
+                onPdfLoaded(pdfDoc_, name, url);
             }).catch(err => {
-                alert('Không thể mở file PDF: ' + err.message);
+                alert('Không tìm thấy hoặc không thể mở file: ' + url);
             });
         }
 
-        // Xử lý chọn file
+        // Tải PDF từ máy tính (ArrayBuffer)
         function handleFile(file) {
             if (!file || file.type !== 'application/pdf') {
                 alert('Vui lòng chọn đúng định dạng file PDF.');
@@ -326,15 +447,15 @@
             }
             const reader = new FileReader();
             reader.onload = function(e) {
-                loadPDF(new Uint8Array(e.target.result), file.name);
+                pdfjsLib.getDocument({ data: new Uint8Array(e.target.result) }).promise
+                    .then(pdfDoc_ => onPdfLoaded(pdfDoc_, file.name, null))
+                    .catch(err => alert('Lỗi đọc file PDF: ' + err.message));
             };
             reader.readAsArrayBuffer(file);
         }
 
         fileInput.addEventListener('change', e => {
-            if (e.target.files.length > 0) {
-                handleFile(e.target.files[0]);
-            }
+            if (e.target.files.length > 0) handleFile(e.target.files[0]);
         });
 
         // Kéo và thả file
@@ -345,29 +466,24 @@
                 e.stopPropagation();
             }, false);
         });
-
         viewerArea.addEventListener('dragover', () => dropZone.classList.add('dragover'));
         viewerArea.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
         viewerArea.addEventListener('drop', e => {
             dropZone.classList.remove('dragover');
-            if (e.dataTransfer.files.length > 0) {
-                handleFile(e.dataTransfer.files[0]);
-            }
+            if (e.dataTransfer.files.length > 0) handleFile(e.dataTransfer.files[0]);
         });
 
-        // Các nút điều hướng
+        // Điều khiển trang & Zoom
         prevBtn.addEventListener('click', () => {
             if (pageNum <= 1) return;
             pageNum--;
             queueRenderPage(pageNum);
         });
-
         nextBtn.addEventListener('click', () => {
             if (!pdfDoc || pageNum >= pdfDoc.numPages) return;
             pageNum++;
             queueRenderPage(pageNum);
         });
-
         pageNumInput.addEventListener('change', () => {
             if (!pdfDoc) return;
             let desiredPage = parseInt(pageNumInput.value);
@@ -378,27 +494,22 @@
                 pageNumInput.value = pageNum;
             }
         });
-
-        // Phóng to / Thu nhỏ / Xoay
         zoomInBtn.addEventListener('click', () => {
             if (!pdfDoc || scale >= 4.0) return;
             scale += 0.25;
             queueRenderPage(pageNum);
         });
-
         zoomOutBtn.addEventListener('click', () => {
             if (!pdfDoc || scale <= 0.5) return;
             scale -= 0.25;
             queueRenderPage(pageNum);
         });
-
         rotateBtn.addEventListener('click', () => {
             if (!pdfDoc) return;
             rotation = (rotation + 90) % 360;
             queueRenderPage(pageNum);
         });
 
-        // Phím tắt mũi tên trái/phải để chuyển trang
         document.addEventListener('keydown', e => {
             if (!pdfDoc || document.activeElement === pageNumInput) return;
             if (e.key === 'ArrowLeft' && pageNum > 1) {
@@ -407,6 +518,21 @@
             } else if (e.key === 'ArrowRight' && pageNum < pdfDoc.numPages) {
                 pageNum++;
                 queueRenderPage(pageNum);
+            }
+        });
+
+        // Khởi chạy ban đầu
+        window.addEventListener('DOMContentLoaded', () => {
+            renderFileList();
+            if (window.innerWidth <= 768) {
+                sidebar.classList.add('collapsed');
+            }
+
+            // Kiểm tra tham số ?file= trên URL để mở thẳng file
+            const params = new URLSearchParams(window.location.search);
+            const fileFromUrl = params.get('file');
+            if (fileFromUrl) {
+                loadPDFByUrl('pdfs/' + fileFromUrl, fileFromUrl);
             }
         });
     </script>
